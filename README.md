@@ -1,1 +1,1 @@
-# bricknode
+# bricknode.io
