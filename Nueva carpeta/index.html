@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrickNode.io — Automatización de backoffice con IA</title>
+<meta name="description" content="BrickNode automatiza procesos administrativos y documentales con agentes de IA. Arquitectura multiagente y cumplimiento normativo para salud, legal, inmobiliario y ecommerce.">
+<link rel="icon" href="imagenes/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+  /* ============ TOKENS ============ */
+  :root{
+    --bg:            #FAF9F6;
+    --bg-alt:        #F2EFE9;
+    --ink:           #1A1917;
+    --ink-soft:      #4A463F;
+    --muted:         #79756C;
+    --line:          #E4E0D6;
+    --accent:        #D9591C;
+    --accent-dark:   #B84717;
+    --accent-soft:   #F5E2D2;
+    --dark-bg:       #17140F;
+    --dark-line:     #322D24;
+    --dark-muted:    #A69F91;
+
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    --container: 1160px;
+    --pad: clamp(20px, 5vw, 48px);
+    --section-pad: clamp(64px, 10vw, 128px);
+    --radius: 10px;
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  @media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } }
+
+  body{
+    margin:0;
+    font-family:var(--font);
+    color:var(--ink);
+    background:var(--bg);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+
+  img{ max-width:100%; display:block; }
+  a{ color:inherit; }
+  button{ font-family:inherit; }
+
+  .wrap{
+    max-width:var(--container);
+    margin:0 auto;
+    padding-left:var(--pad);
+    padding-right:var(--pad);
+  }
+
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin:0 0 16px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:6px; height:6px;
+    border-radius:50%;
+    background:var(--accent);
+    flex:none;
+  }
+
+  h1,h2,h3{
+    font-weight:700;
+    letter-spacing:-0.02em;
+    margin:0;
+  }
+  h2{ font-size:clamp(28px,4vw,40px); line-height:1.15; }
+  h3{ font-size:19px; line-height:1.3; }
+  p{ margin:0; }
+
+  .section-head{
+    max-width:640px;
+    margin-bottom:clamp(40px,6vw,64px);
+  }
+  .section-head p{
+    margin-top:14px;
+    color:var(--muted);
+    font-size:16px;
+  }
+
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:13px 24px;
+    border-radius:8px;
+    font-weight:600;
+    font-size:15px;
+    text-decoration:none;
+    border:1px solid transparent;
+    cursor:pointer;
+    transition:transform .15s ease, background .15s ease, border-color .15s ease;
+    white-space:nowrap;
+  }
+  .btn:active{ transform:translateY(1px); }
+  .btn-primary{
+    background:var(--accent);
+    color:#fff;
+  }
+  .btn-primary:hover{ background:var(--accent-dark); }
+  .btn-ghost{
+    background:transparent;
+    color:var(--ink);
+    border-color:var(--line);
+  }
+  .btn-ghost:hover{ border-color:var(--ink); }
+  .btn-ghost-dark{
+    background:transparent;
+    color:#fff;
+    border-color:var(--dark-line);
+  }
+  .btn-ghost-dark:hover{ border-color:#fff; }
+
+  /* ============ HEADER ============ */
+  header{
+    position:sticky;
+    top:0;
+    z-index:50;
+    background:rgba(250,249,246,.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-top:16px;
+    padding-bottom:16px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    text-decoration:none;
+    font-weight:700;
+    font-size:18px;
+    color:var(--ink);
+  }
+  .brand img{ height:42px; width:auto; }
+  .brand .dot{ color:var(--accent); }
+
+  .nav-links{
+    display:none;
+    align-items:center;
+    gap:32px;
+    list-style:none;
+    margin:0; padding:0;
+  }
+  .nav-links a{
+    text-decoration:none;
+    font-size:14px;
+    font-weight:500;
+    color:var(--ink-soft);
+    transition:color .15s ease;
+  }
+  .nav-links a:hover{ color:var(--ink); }
+
+  .nav-cta{ display:none; }
+  .nav-toggle{
+    display:inline-flex;
+    background:none;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:9px 11px;
+  }
+  .nav-toggle svg{ width:18px; height:18px; }
+
+  @media (min-width:860px){
+    .nav-links{ display:flex; }
+    .nav-cta{ display:inline-flex; }
+    .nav-toggle{ display:none; }
+  }
+
+  .mobile-menu{
+    display:none;
+    flex-direction:column;
+    gap:2px;
+    padding:8px var(--pad) 20px;
+    border-top:1px solid var(--line);
+  }
+  .mobile-menu.open{ display:flex; }
+  .mobile-menu a{
+    text-decoration:none;
+    color:var(--ink-soft);
+    font-size:15px;
+    font-weight:500;
+    padding:12px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .mobile-menu .btn{ margin-top:16px; align-self:flex-start; }
+
+  /* ============ HERO ============ */
+  .hero{
+    position:relative;
+    overflow:hidden;
+    padding-top:clamp(56px,9vw,96px);
+    padding-bottom:clamp(56px,9vw,96px);
+    background-image: radial-gradient(var(--line) 1px, transparent 1px);
+    background-size: 22px 22px;
+    background-position: -8px -8px;
+  }
+  .hero::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:linear-gradient(180deg, rgba(250,249,246,0) 0%, var(--bg) 92%);
+    pointer-events:none;
+  }
+  .hero-inner{
+    position:relative;
+    z-index:1;
+  }
+  .hero h1{
+    font-size:clamp(34px,5.4vw,54px);
+    line-height:1.08;
+    max-width:680px;
+  }
+  .hero h1 em{
+    font-style:normal;
+    color:var(--accent);
+  }
+  .hero-sub{
+    margin-top:22px;
+    font-size:clamp(16px,2vw,18px);
+    color:var(--ink-soft);
+    max-width:520px;
+    line-height:1.6;
+  }
+  .hero-actions{
+    margin-top:34px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    align-items:center;
+  }
+  .hero-note{
+    font-size:13px;
+    color:var(--muted);
+  }
+
+  /* ============ REVEAL ============ */
+  .reveal{
+    opacity:0;
+    transform:translateY(14px);
+    transition:opacity .5s ease, transform .5s ease;
+  }
+  .reveal.in{ opacity:1; transform:none; }
+
+  /* ============ GENERIC SECTION ============ */
+  section{ padding-top:var(--section-pad); padding-bottom:var(--section-pad); }
+  .alt{ background:var(--bg-alt); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+
+  /* ============ PROBLEMA / SOLUCION ============ */
+  .pain-list{ border-top:1px solid var(--line); }
+  .pain-row{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:10px;
+    padding:24px 0;
+    border-bottom:1px solid var(--line);
+  }
+  @media (min-width:760px){
+    .pain-row{ grid-template-columns:1fr 28px 1fr; align-items:center; gap:20px; }
+  }
+  .pain-col{ display:flex; gap:14px; align-items:flex-start; }
+  .pain-col .mark{
+    flex:none;
+    width:22px; height:22px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px;
+    font-weight:700;
+    margin-top:2px;
+  }
+  .pain-col.problem .mark{ background:#EFE3DB; color:var(--accent-dark); }
+  .pain-col.solution .mark{ background:var(--accent); color:#fff; }
+  .pain-col span.label{ font-size:11px; text-transform:uppercase; letter-spacing:.07em; font-weight:600; color:var(--muted); display:block; margin-bottom:4px; }
+  .pain-col p.txt{ font-size:15.5px; color:var(--ink-soft); }
+  .arrow-cell{ display:none; color:var(--muted); }
+  @media (min-width:760px){ .arrow-cell{ display:flex; justify-content:center; } }
+
+  /* ============ CARDS GRID ============ */
+  .grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:20px;
+  }
+  @media (min-width:640px){ .grid-3{ grid-template-columns:repeat(3,1fr); } }
+  @media (min-width:640px){ .grid-4{ grid-template-columns:repeat(2,1fr); } }
+  @media (min-width:940px){ .grid-4{ grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); } }
+
+  .card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:28px 24px;
+  }
+  .card .num{
+    font-size:13px;
+    font-weight:700;
+    color:var(--accent);
+    margin-bottom:14px;
+    letter-spacing:.02em;
+  }
+  .card h3{ margin-bottom:10px; }
+  .card p{ color:var(--muted); font-size:14.5px; line-height:1.6; }
+
+  .vert-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:24px;
+  }
+  .vert-icon{
+    width:38px; height:38px;
+    border-radius:8px;
+    background:var(--accent-soft);
+    color:var(--accent-dark);
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:16px;
+  }
+  .vert-icon svg{ width:19px; height:19px; }
+  .vert-card h3{ font-size:16.5px; margin-bottom:8px; }
+  .vert-card p{ color:var(--muted); font-size:14px; line-height:1.55; }
+
+  /* ============ DIFERENCIAL (dark) ============ */
+  .diff{
+    background:var(--dark-bg);
+    color:#fff;
+  }
+  .diff .section-head p{ color:var(--dark-muted); }
+  .diff .eyebrow{ color:var(--accent); }
+  .diff-grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:1px;
+    background:var(--dark-line);
+    border:1px solid var(--dark-line);
+    border-radius:var(--radius);
+    overflow:hidden;
+  }
+  @media (min-width:760px){ .diff-grid{ grid-template-columns:1fr 1fr; } }
+  .diff-item{
+    background:var(--dark-bg);
+    padding:32px 28px;
+  }
+  .diff-item .tag{
+    display:inline-block;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--accent);
+    border:1px solid rgba(217,89,28,.4);
+    background:rgba(217,89,28,.1);
+    padding:5px 10px;
+    border-radius:999px;
+    margin-bottom:16px;
+  }
+  .diff-item h3{ color:#fff; font-size:20px; margin-bottom:12px; }
+  .diff-item p{ color:var(--dark-muted); font-size:15px; line-height:1.65; }
+
+  /* ============ PROCESO ============ */
+  .process{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:0;
+    position:relative;
+  }
+  @media (min-width:860px){ .process{ grid-template-columns:repeat(4,1fr); } }
+
+  .step{
+    position:relative;
+    padding:28px 20px 28px 0;
+  }
+  @media (min-width:860px){ .step{ padding:8px 24px 0 0; } }
+
+  .step-marker{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin-bottom:14px;
+  }
+  @media (min-width:860px){ .step-marker{ flex-direction:column; align-items:flex-start; gap:20px; } }
+
+  .step-dot{
+    flex:none;
+    width:34px; height:34px;
+    border-radius:50%;
+    border:1.5px solid var(--accent);
+    color:var(--accent);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700;
+    font-size:14px;
+    background:#fff;
+    position:relative;
+    z-index:2;
+  }
+  .step-line{
+    display:none;
+  }
+  @media (min-width:860px){
+    .step-line{
+      display:block;
+      position:absolute;
+      top:17px; left:34px; right:-24px;
+      height:1px;
+      background:var(--line);
+      z-index:1;
+    }
+    .step:last-child .step-line{ display:none; }
+  }
+  .step h3{ font-size:17px; margin-bottom:8px; }
+  .step p{ color:var(--muted); font-size:14.5px; line-height:1.6; }
+
+  /* ============ CONTACTO ============ */
+  .contact-wrap{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:48px;
+  }
+  @media (min-width:900px){ .contact-wrap{ grid-template-columns:0.9fr 1.1fr; gap:64px; } }
+
+  .contact-info h2{ margin-bottom:16px; }
+  .contact-info p{ color:var(--muted); font-size:15.5px; line-height:1.65; margin-bottom:28px; }
+  .contact-detail{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    font-size:14.5px;
+    color:var(--ink-soft);
+    padding:14px 0;
+    border-top:1px solid var(--line);
+  }
+  .contact-detail:last-child{ border-bottom:1px solid var(--line); }
+  .contact-detail svg{ width:17px; height:17px; color:var(--accent); flex:none; }
+
+  form{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:clamp(24px,4vw,36px);
+  }
+  .form-row{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:18px;
+  }
+  @media (min-width:520px){ .form-row.two{ grid-template-columns:1fr 1fr; } }
+  .field{ margin-bottom:18px; }
+  .field label{
+    display:block;
+    font-size:13px;
+    font-weight:600;
+    margin-bottom:7px;
+    color:var(--ink-soft);
+  }
+  .field input, .field textarea{
+    width:100%;
+    padding:12px 14px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-family:var(--font);
+    font-size:14.5px;
+    color:var(--ink);
+    background:var(--bg);
+    transition:border-color .15s ease;
+  }
+  .field input:focus, .field textarea:focus{
+    outline:none;
+    border-color:var(--accent);
+  }
+  .field textarea{ resize:vertical; min-height:100px; }
+
+  .form-submit{ width:100%; margin-top:4px; }
+  .form-status{
+    margin-top:14px;
+    font-size:13.5px;
+    display:none;
+  }
+  .form-status.show{ display:block; }
+  .form-status.ok{ color:#3E7A4C; }
+  .form-status.err{ color:var(--accent-dark); }
+
+  /* ============ FOOTER ============ */
+  footer{
+    background:var(--dark-bg);
+    color:var(--dark-muted);
+    padding-top:48px;
+    padding-bottom:32px;
+  }
+  .footer-top{
+    display:flex;
+    flex-direction:column;
+    gap:28px;
+    padding-bottom:28px;
+    border-bottom:1px solid var(--dark-line);
+  }
+  @media (min-width:700px){
+    .footer-top{ flex-direction:row; align-items:center; justify-content:space-between; }
+  }
+  .footer-brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:700;
+    font-size:16px;
+    color:#fff;
+  }
+  .footer-brand img{ height:22px; }
+  .footer-links{
+    display:flex;
+    flex-wrap:wrap;
+    gap:24px;
+    list-style:none;
+    margin:0; padding:0;
+  }
+  .footer-links a{
+    text-decoration:none;
+    color:var(--dark-muted);
+    font-size:14px;
+    transition:color .15s ease;
+  }
+  .footer-links a:hover{ color:#fff; }
+  .footer-bottom{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    padding-top:22px;
+    font-size:12.5px;
+  }
+  @media (min-width:700px){
+    .footer-bottom{ flex-direction:row; justify-content:space-between; }
+  }
+
+</style>
+</head>
+<body>
+
+<!-- ============ HEADER ============ -->
+<header>
+  <div class="wrap nav">
+    <a href="#" class="brand">
+      <img src="imagenes/logo-bricknode.png" alt="BrickNode.io">
+    </a>
+    <nav>
+      <ul class="nav-links">
+        <li><a href="#servicios">Servicios</a></li>
+        <li><a href="#verticales">Sectores</a></li>
+        <li><a href="#diferencial">Por qué BrickNode</a></li>
+        <li><a href="#proceso">Cómo trabajamos</a></li>
+      </ul>
+    </nav>
+    <a href="#contacto" class="btn btn-primary nav-cta">Solicita un diagnóstico</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#servicios">Servicios</a>
+    <a href="#verticales">Sectores</a>
+    <a href="#diferencial">Por qué BrickNode</a>
+    <a href="#proceso">Cómo trabajamos</a>
+    <a href="#contacto" class="btn btn-primary">Solicita un diagnóstico</a>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<section class="hero" id="top">
+  <div class="wrap hero-inner">
+    <div>
+      <p class="eyebrow">Automatización de backoffice con IA</p>
+      <h1>Tu equipo pierde horas en tareas que la <em>IA ya puede hacer</em>.</h1>
+      <p class="hero-sub">
+        Diseñamos sistemas de agentes de IA que automatizan procesos administrativos y documentales.
+        No es otro chatbot: es arquitectura multiagente, con la gobernanza necesaria para operar
+        en sectores regulados.
+      </p>
+      <div class="hero-actions">
+        <a href="#contacto" class="btn btn-primary">Solicita un diagnóstico gratuito</a>
+        <a href="#proceso" class="btn btn-ghost">Cómo trabajamos</a>
+      </div>
+      <p class="hero-note">Sin compromiso · Respuesta en menos de 48h</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROBLEMA / SOLUCIÓN ============ -->
+<section id="problema">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow">El problema de fondo</p>
+      <h2>La gestión manual te cuesta más de lo que crees</h2>
+      <p>No es falta de esfuerzo. Es que los procesos administrativos siguen dependiendo de personas para tareas repetitivas que un sistema puede ejecutar mejor.</p>
+    </div>
+
+    <div class="pain-list reveal">
+      <div class="pain-row">
+        <div class="pain-col problem"><span class="mark">✕</span><div><span class="label">Antes</span><p class="txt">Cada tarea administrativa pasa por varias personas y varias herramientas.</p></div></div>
+        <div class="arrow-cell">→</div>
+        <div class="pain-col solution"><span class="mark">✓</span><div><span class="label">Con BrickNode</span><p class="txt">Un flujo automatizado ejecuta el proceso de principio a fin.</p></div></div>
+      </div>
+      <div class="pain-row">
+        <div class="pain-col problem"><span class="mark">✕</span><div><span class="label">Antes</span><p class="txt">Los errores de datos se detectan tarde, ya con el cliente afectado.</p></div></div>
+        <div class="arrow-cell">→</div>
+        <div class="pain-col solution"><span class="mark">✓</span><div><span class="label">Con BrickNode</span><p class="txt">Cada dato se valida antes de avanzar al siguiente paso.</p></div></div>
+      </div>
+      <div class="pain-row">
+        <div class="pain-col problem"><span class="mark">✕</span><div><span class="label">Antes</span><p class="txt">Responder a un cliente o cerrar un trámite tarda días.</p></div></div>
+        <div class="arrow-cell">→</div>
+        <div class="pain-col solution"><span class="mark">✓</span><div><span class="label">Con BrickNode</span><p class="txt">El mismo proceso corre en minutos, sin esperar turno.</p></div></div>
+      </div>
+      <div class="pain-row">
+        <div class="pain-col problem"><span class="mark">✕</span><div><span class="label">Antes</span><p class="txt">Nadie sabe con certeza qué se hizo, cuándo ni por qué.</p></div></div>
+        <div class="arrow-cell">→</div>
+        <div class="pain-col solution"><span class="mark">✓</span><div><span class="label">Con BrickNode</span><p class="txt">Cada acción queda registrada y es auditable en todo momento.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SERVICIOS ============ -->
+<section id="servicios" class="alt">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow">Servicios</p>
+      <h2>Tres etapas, un solo interlocutor</h2>
+      <p>Del diagnóstico al mantenimiento continuo. Sin depender de un equipo interno de IA que aún no tienes.</p>
+    </div>
+
+    <div class="grid grid-3 reveal">
+      <div class="card">
+        <p class="num">01</p>
+        <h3>Diagnóstico</h3>
+        <p>Mapeamos tus procesos actuales y detectamos dónde la automatización tiene mayor impacto. Recibes un informe con prioridades y retorno estimado.</p>
+      </div>
+      <div class="card">
+        <p class="num">02</p>
+        <h3>Implementación</h3>
+        <p>Diseñamos y desplegamos los flujos y agentes necesarios, integrados con las herramientas que ya usas. Sin cambiar tu forma de trabajar.</p>
+      </div>
+      <div class="card">
+        <p class="num">03</p>
+        <h3>Mantenimiento</h3>
+        <p>Monitorizamos el sistema, lo ajustamos y lo escalamos a medida que tu negocio crece. Soporte continuo, no un proyecto que se cierra y se olvida.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ VERTICALES ============ -->
+<section id="verticales">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow">Sectores</p>
+      <h2>Mismo problema, distintos trámites</h2>
+      <p>Trabajamos con negocios donde la gestión administrativa consume tiempo que debería ir al cliente.</p>
+    </div>
+
+    <div class="grid grid-4 reveal">
+      <div class="vert-card">
+        <div class="vert-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-4.5-9.5-9C.5 8 2 4 6 4c2 0 3.5 1.2 4 2.5C10.5 5.2 12 4 14 4c4 0 5.5 4 3.5 8-2.5 4.5-9.5 9-9.5 9z" stroke-linejoin="round"/></svg></div>
+        <h3>Salud</h3>
+        <p>Gestión de citas, historiales y documentación clínica sin cuellos de botella administrativos.</p>
+      </div>
+      <div class="vert-card">
+        <div class="vert-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h9l5 5v15H6V2z" stroke-linejoin="round"/><path d="M15 2v5h5M9 13h6M9 17h6" stroke-linecap="round"/></svg></div>
+        <h3>Legal</h3>
+        <p>Revisión y clasificación de documentos, seguimiento de plazos y generación de escritos rutinarios.</p>
+      </div>
+      <div class="vert-card">
+        <div class="vert-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10v10h14V10" stroke-linejoin="round"/><path d="M10 20v-6h4v6"/></svg></div>
+        <h3>Inmobiliario</h3>
+        <p>Gestión de leads, contratos y documentación de propiedades de principio a fin.</p>
+      </div>
+      <div class="vert-card">
+        <div class="vert-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h18l-1.5 10.5a2 2 0 01-2 1.5H6.5a2 2 0 01-2-1.5L3 4z" stroke-linejoin="round"/><circle cx="8" cy="20" r="1.3"/><circle cx="16" cy="20" r="1.3"/></svg></div>
+        <h3>Ecommerce &amp; marketplace</h3>
+        <p>Gestión de pedidos, devoluciones y catálogo sin intervención manual constante.</p>
+      </div>
+      <div class="vert-card">
+        <div class="vert-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21V9l8-5 8 5v12" stroke-linejoin="round"/><path d="M9 21v-6h6v6M4 9h16" stroke-linecap="round"/></svg></div>
+        <h3>Hostelería, pymes y otros</h3>
+        <p>Reservas, pedidos, facturación y demás gestión repetitiva. Si tu negocio genera papeleo, aunque no esté en esta lista, probablemente podemos automatizarlo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DIFERENCIAL ============ -->
+<section id="diferencial" class="diff">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow">Por qué BrickNode</p>
+      <h2>No creamos un chatbot. Diseñamos un sistema.</h2>
+      <p>Un solo bot que intenta hacerlo todo falla justo donde más importa. Nuestro enfoque es distinto.</p>
+    </div>
+
+    <div class="diff-grid reveal">
+      <div class="diff-item">
+        <span class="tag">Arquitectura</span>
+        <h3>Sistemas multiagente</h3>
+        <p>Dividimos cada proceso en agentes especializados que se coordinan entre sí, cada uno responsable de una tarea concreta. El resultado es un sistema más fiable, más fácil de auditar cuando algo falla, y más fácil de escalar cuando el negocio crece.</p>
+      </div>
+      <div class="diff-item">
+        <span class="tag">Gobernanza</span>
+        <h3>Cumplimiento desde el diseño</h3>
+        <p>Salud, legal e inmobiliario tienen obligaciones específicas sobre el uso de IA bajo el EU AI Act. Diseñamos cada sistema para cumplir desde el primer día, no como un parche legal añadido después.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROCESO ============ -->
+<section id="proceso">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow">Cómo trabajamos</p>
+      <h2>Un proceso claro, de principio a fin</h2>
+      <p>Sabes en todo momento en qué fase está tu proyecto y qué esperar de cada una.</p>
+    </div>
+
+    <div class="process reveal">
+      <div class="step">
+        <div class="step-marker">
+          <div class="step-dot">1</div>
+        </div>
+        <div class="step-line"></div>
+        <h3>Diagnóstico</h3>
+        <p>Analizamos tus procesos actuales y detectamos dónde la automatización tiene mayor impacto real.</p>
+      </div>
+      <div class="step">
+        <div class="step-marker">
+          <div class="step-dot">2</div>
+        </div>
+        <div class="step-line"></div>
+        <h3>Propuesta</h3>
+        <p>Te presentamos un plan claro: qué automatizamos, cómo lo hacemos y qué resultado puedes esperar.</p>
+      </div>
+      <div class="step">
+        <div class="step-marker">
+          <div class="step-dot">3</div>
+        </div>
+        <div class="step-line"></div>
+        <h3>Implementación</h3>
+        <p>Construimos y desplegamos el sistema, integrado con las herramientas que ya usa tu equipo.</p>
+      </div>
+      <div class="step">
+        <div class="step-marker">
+          <div class="step-dot">4</div>
+        </div>
+        <h3>Mantenimiento</h3>
+        <p>Damos seguimiento al sistema, lo ajustamos y lo escalamos contigo a medida que creces.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTACTO ============ -->
+<section id="contacto" class="alt">
+  <div class="wrap contact-wrap">
+    <div class="contact-info reveal">
+      <p class="eyebrow">Contacto</p>
+      <h2>Hablemos de tu backoffice</h2>
+      <p>Cuéntanos qué proceso te está haciendo perder tiempo. Te devolvemos un diagnóstico honesto: si tiene sentido automatizarlo, y qué retorno puedes esperar.</p>
+      <div class="contact-detail">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4V4z" stroke-linejoin="round"/><path d="M4 6l8 7 8-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        hola@bricknode.io
+      </div>
+      <div class="contact-detail">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4" stroke-linecap="round"/></svg>
+        Respuesta en menos de 48h laborables
+      </div>
+    </div>
+
+    <form id="contactForm" novalidate>
+      <div class="form-row two">
+        <div class="field">
+          <label for="nombre">Nombre</label>
+          <input type="text" id="nombre" name="nombre" required autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" required autocomplete="email">
+        </div>
+      </div>
+      <div class="field">
+        <label for="negocio">Negocio</label>
+        <input type="text" id="negocio" name="negocio" required autocomplete="organization">
+      </div>
+      <div class="field">
+        <label for="mensaje">¿Qué proceso te gustaría automatizar?</label>
+        <textarea id="mensaje" name="mensaje" required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary form-submit" id="submitBtn">Solicitar diagnóstico gratuito</button>
+      <p class="form-status" id="formStatus"></p>
+    </form>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="wrap">
+    <div class="footer-top">
+      <a href="#" class="footer-brand">
+        <img src="imagenes/logo-bricknode.png" alt="BrickNode.io">
+      </a>
+      <ul class="footer-links">
+        <li><a href="#servicios">Servicios</a></li>
+        <li><a href="#verticales">Sectores</a></li>
+        <li><a href="#diferencial">Por qué BrickNode</a></li>
+        <li><a href="#contacto">Contacto</a></li>
+      </ul>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span id="year"></span> BrickNode.io. Todos los derechos reservados.</span>
+      <span>Madrid, España</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // ===== CONFIG: cambia esta URL por tu webhook de n8n =====
+  const CONFIG = {
+    webhookUrl: "https://TU-INSTANCIA-N8N.dominio.com/webhook/bricknode-contacto"
+  };
+
+  // Año dinámico
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  // Menú móvil
+  const navToggle = document.getElementById('navToggle');
+  const mobileMenu = document.getElementById('mobileMenu');
+  navToggle.addEventListener('click', () => {
+    const isOpen = mobileMenu.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', isOpen);
+  });
+  mobileMenu.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', () => mobileMenu.classList.remove('open'));
+  });
+
+  // Reveal on scroll
+  const revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach(el => io.observe(el));
+  } else {
+    revealEls.forEach(el => el.classList.add('in'));
+  }
+
+  // Formulario de contacto -> webhook n8n
+  const form = document.getElementById('contactForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const statusEl = document.getElementById('formStatus');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    statusEl.className = 'form-status';
+    statusEl.textContent = '';
+
+    const data = {
+      nombre: form.nombre.value.trim(),
+      email: form.email.value.trim(),
+      negocio: form.negocio.value.trim(),
+      mensaje: form.mensaje.value.trim(),
+      origen: 'landing-bricknode',
+      fecha: new Date().toISOString()
+    };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Enviando...';
+
+    try {
+      const res = await fetch(CONFIG.webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      if (!res.ok) throw new Error('Respuesta no válida del servidor');
+
+      statusEl.textContent = 'Gracias. Te contactaremos en menos de 48h.';
+      statusEl.classList.add('show', 'ok');
+      form.reset();
+    } catch (err) {
+      statusEl.textContent = 'No se pudo enviar el formulario. Escríbenos directamente a hola@bricknode.io.';
+      statusEl.classList.add('show', 'err');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Solicitar diagnóstico gratuito';
+    }
+  });
+</script>
+
+</body>
+</html>
